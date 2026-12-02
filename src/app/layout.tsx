@@ -8,6 +8,8 @@ import { getSeasonalTheme, SEASONAL_BOOT_SCRIPT } from '@/lib/seasonal-theme';
 
 import '@/styles/globals.css';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
 	title: {
 		default: 'Twitch Emotes/Badges Browser',
