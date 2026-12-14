@@ -1,10 +1,24 @@
 'use server';
 
+import bttv from '@/lib/api/bttv';
+import ffz from '@/lib/api/ffz';
 import helix from '@/lib/api/helix';
+import seventv from '@/lib/api/seventv';
+import susgee, { UsageItem } from '@/lib/api/susgee';
 import tla from '@/lib/api/tla';
 import { getCache } from '@/lib/cache';
 import { EmoteDetails, EmoteSet, User } from '@/types/api/tla';
 import { ChannelData, GlobalData } from '@/types/emotes';
+import {
+	ChannelUsage,
+	ProviderEmote,
+	ThirdPartyChannel,
+	ThirdPartyGlobals,
+	TopEmote,
+	UsageMap,
+	UsageStat,
+	usageKey
+} from '@/types/providers';
 
 const globalEmotesCache = getCache<GlobalData>('globalEmotes');
 
@@ -126,4 +140,135 @@ export async function getUserData(username: string): Promise<User | null> {
 	}
 
 	return userData;
+}
+
+const USAGE_TTL = 5 * 60 * 1000;
+const THIRD_PARTY_TTL = 5 * 60 * 1000;
+
+type UsageIndex = { total: number; top: TopEmote[]; counts: Map<string, UsageStat> };
+
+function indexUsage(items: UsageItem[], total: number): UsageIndex {
+	const counts = new Map<string, UsageStat>();
+
+	for (const item of items) {
+		counts.set(usageKey(item.platform, item.emoteId), [item.useCount, item.lastUsed]);
+	}
+
+	const top = items
+		.filter((item) => item.emoteActive)
+		.sort((a, b) => b.useCount - a.useCount)
+		.slice(0, 12)
+		.map((item) => ({
+			key: usageKey(item.platform, item.emoteId),
+			provider: item.platform,
+			id: item.emoteId,
+			name: item.emoteName,
+			image: item.url,
+			count: item.useCount
+		}));
+
+	return { total, top, counts };
+}
+
+function pickUsage(index: UsageIndex | null, keys: string[]): ChannelUsage {
+	if (!index) return { available: false, total: 0, top: [], counts: {} };
+
+	const counts: UsageMap = {};
+
+	for (const key of [...keys, ...index.top.map((item) => item.key)]) {
+		const stat = index.counts.get(key);
+
+		if (stat) counts[key] = stat;
+	}
+
+	return { available: true, total: index.total, top: index.top, counts };
+}
+
+export async function fetchThirdPartyChannel(channelId: string): Promise<ThirdPartyChannel> {
+	const cache = getCache<ThirdPartyChannel>(`thirdParty:${channelId}`, {
+		expirationTime: THIRD_PARTY_TTL
+	});
+	const cached = cache.get();
+
+	if (cached !== null) return cached;
+
+	const [stv, bttvEmotes, ffzEmotes] = await Promise.all([
+		seventv.getChannel(channelId).catch(() => null),
+		bttv.getChannel(channelId).catch(() => []),
+		ffz.getChannel(channelId).catch(() => [])
+	]);
+
+	const result = { seventv: stv, bttv: bttvEmotes, ffz: ffzEmotes };
+
+	cache.set(result);
+
+	return result;
+}
+
+export async function fetchSevenTvSet(setId: string): Promise<ProviderEmote[]> {
+	if (!/^[0-9A-Z]{26}$/.test(setId)) return [];
+
+	const cache = getCache<ProviderEmote[]>(`stvSet:${setId}`, { expirationTime: THIRD_PARTY_TTL });
+	const cached = cache.get();
+
+	if (cached !== null) return cached;
+
+	const emotes = (await seventv.getSet(setId).catch(() => null)) ?? [];
+
+	cache.set(emotes);
+
+	return emotes;
+}
+
+export async function fetchThirdPartyGlobals(): Promise<ThirdPartyGlobals> {
+	const cache = getCache<ThirdPartyGlobals>('thirdPartyGlobals', {
+		expirationTime: THIRD_PARTY_TTL
+	});
+	const cached = cache.get();
+
+	if (cached !== null) return cached;
+
+	const [stv, bttvEmotes, ffzEmotes] = await Promise.all([
+		seventv.getGlobal().catch(() => null),
+		bttv.getGlobal().catch(() => []),
+		ffz.getGlobal().catch(() => [])
+	]);
+
+	const result = { seventv: stv ?? [], bttv: bttvEmotes, ffz: ffzEmotes };
+
+	cache.set(result);
+
+	return result;
+}
+
+export async function fetchChannelUsage(channelId: string, keys: string[]): Promise<ChannelUsage> {
+	const cache = getCache<{ index: UsageIndex | null }>(`usage:${channelId}`, {
+		expirationTime: USAGE_TTL
+	});
+	let entry = cache.get();
+
+	if (entry === null) {
+		const response = await susgee.getChannelUsage(channelId).catch(() => null);
+
+		entry = { index: response ? indexUsage(response.items, response.total) : null };
+		cache.set(entry);
+	}
+
+	return pickUsage(entry.index, keys);
+}
+
+export async function fetchGlobalUsage(keys: string[]): Promise<ChannelUsage> {
+	const cache = getCache<{ index: UsageIndex | null }>('usage:global', {
+		expirationTime: USAGE_TTL
+	});
+	let entry = cache.get();
+
+	if (entry === null) {
+		const response = await susgee.getGlobalUsage().catch(() => null);
+
+		entry = { index: response ? indexUsage(response.items, response.total) : null };
+		cache.set(entry);
+	}
+
+	return pickUsage(entry.index, keys);
 }

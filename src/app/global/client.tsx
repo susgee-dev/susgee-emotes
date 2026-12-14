@@ -1,103 +1,104 @@
 'use client';
 
-import { Input } from '@heroui/input';
-import { SearchIcon } from '@heroui/shared-icons';
-import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-import { fetchGlobalEmotes } from '@/app/actions';
-import EmoteSection from '@/components/emote-section';
-import LoadingSpinner from '@/components/loading-spinner';
-import Error from '@/components/ui/error';
+import { fetchGlobalEmotes, fetchGlobalUsage, fetchThirdPartyGlobals } from '@/app/actions';
+import BackLink from '@/components/back-link';
+import EmoteBrowser, { BrowserTab } from '@/components/emote-browser';
 import { Heading } from '@/components/ui/heading';
-import { Link } from '@/components/ui/link';
+import { fromTwitch } from '@/lib/providers';
 import { GlobalData } from '@/types/emotes';
+import { ChannelUsage, ThirdPartyGlobals, usageKey } from '@/types/providers';
 
 export default function GlobalEmotesClient() {
-	const searchParams = useSearchParams();
-	const emoteId = searchParams.get('emote') || null;
-
-	const [data, setData] = useState<GlobalData | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const [isLoading, setIsLoading] = useState(true);
-	const [searchQuery, setSearchQuery] = useState('');
+	const [twitch, setTwitch] = useState<GlobalData | null>(null);
+	const [thirdParty, setThirdParty] = useState<ThirdPartyGlobals | null>(null);
+	const [usage, setUsage] = useState<ChannelUsage | null>(null);
 
 	useEffect(() => {
-		async function loadGlobalEmotes() {
-			try {
-				const data = await fetchGlobalEmotes();
-
-				setData(data);
-			} catch {
-				setError('an unknown error occurred');
-			} finally {
-				setIsLoading(false);
-			}
-		}
-
-		loadGlobalEmotes();
+		fetchGlobalEmotes()
+			.then(setTwitch)
+			.catch(() => setTwitch({ emotes: { twitch: null } }));
+		fetchThirdPartyGlobals()
+			.then(setThirdParty)
+			.catch(() => setThirdParty({ seventv: [], bttv: [], ffz: [] }));
 	}, []);
 
-	if (error) {
-		return <Error message={error} title="Error Loading Global Emotes" type="notFound" />;
-	}
+	const twitchSections = useMemo(() => {
+		const emotes = twitch?.emotes.twitch;
+
+		if (!emotes) return [];
+
+		return [
+			{ title: 'Global', emotes: emotes.global.map((e) => fromTwitch(e, 'Global')) },
+			{ title: 'Turbo', emotes: emotes.turbo.map((e) => fromTwitch(e, 'Turbo')) },
+			{ title: 'Prime', emotes: emotes.prime.map((e) => fromTwitch(e, 'Prime')) },
+			{ title: 'Hype Train', emotes: emotes.hypeTrain.map((e) => fromTwitch(e, 'Hype Train')) }
+		];
+	}, [twitch]);
+
+	useEffect(() => {
+		if (!twitch || !thirdParty) return;
+
+		const keys = [
+			...twitchSections.flatMap((section) => section.emotes),
+			...thirdParty.seventv,
+			...thirdParty.bttv,
+			...thirdParty.ffz
+		].map((emote) => usageKey(emote.provider, emote.id));
+
+		fetchGlobalUsage(keys)
+			.then(setUsage)
+			.catch(() => null);
+	}, [twitch, thirdParty, twitchSections]);
+
+	const tabs: BrowserTab[] = [
+		{
+			id: 'twitch',
+			label: 'Twitch',
+			provider: 'twitch',
+			sections: twitchSections,
+			loading: !twitch,
+			empty: 'Could not load the Twitch global emotes.'
+		},
+		{
+			id: '7tv',
+			label: '7TV',
+			provider: '7tv',
+			sections: [{ emotes: thirdParty?.seventv ?? [] }],
+			loading: !thirdParty,
+			empty: 'Could not load the 7TV global emotes.'
+		},
+		{
+			id: 'bttv',
+			label: 'BetterTTV',
+			provider: 'bttv',
+			sections: [{ emotes: thirdParty?.bttv ?? [] }],
+			loading: !thirdParty,
+			empty: 'Could not load the BetterTTV global emotes.'
+		},
+		{
+			id: 'ffz',
+			label: 'FrankerFaceZ',
+			provider: 'ffz',
+			sections: [{ emotes: thirdParty?.ffz ?? [] }],
+			loading: !thirdParty,
+			empty: 'Could not load the FrankerFaceZ global emotes.'
+		}
+	];
 
 	return (
 		<>
-			<Link href="/">← back to search</Link>
-
+			<BackLink />
 			<Heading as="h1" variant="compact">
-				Twitch Global Emotes
+				Global Emotes
 			</Heading>
-
-			<Input
-				color="primary"
-				name="search-emotes"
-				placeholder="Search emotes"
-				radius="sm"
-				startContent={<SearchIcon />}
-				type="text"
-				value={searchQuery}
-				variant="bordered"
-				onChange={(e) => setSearchQuery(e.target.value)}
+			<EmoteBrowser
+				tabs={tabs}
+				topTitle="Most used globals"
+				usage={usage}
+				usageScope="all tracked chats"
 			/>
-
-			{isLoading ? (
-				<LoadingSpinner text="Loading global emotes..." />
-			) : (
-				<div className="flex flex-col gap-12">
-					{data?.emotes?.twitch && (
-						<>
-							<div className="flex flex-col gap-6">
-								<EmoteSection
-									emotes={data.emotes.twitch.global}
-									initialEmoteId={emoteId}
-									searchQuery={searchQuery}
-									title="Global Emotes"
-								/>
-								<EmoteSection
-									emotes={data.emotes.twitch.turbo}
-									initialEmoteId={emoteId}
-									searchQuery={searchQuery}
-									title="Turbo Emotes"
-								/>
-								<EmoteSection
-									emotes={data.emotes.twitch.prime}
-									initialEmoteId={emoteId}
-									searchQuery={searchQuery}
-									title="Prime Emotes"
-								/>
-								<EmoteSection
-									emotes={data.emotes.twitch.hypeTrain}
-									initialEmoteId={emoteId}
-									searchQuery={searchQuery}
-									title="Hype Train Emotes"
-								/>
-							</div>
-						</>
-					)}
-				</div>
-			)}
 		</>
 	);
 }

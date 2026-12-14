@@ -16,6 +16,7 @@ const config = {
 			colors: {
 				primary: {
 					DEFAULT: 'var(--primary)',
+					10: 'var(--primary-10)',
 					30: 'var(--primary-30)',
 					60: 'var(--primary-60)',
 					dark: 'var(--primary-dark)'
