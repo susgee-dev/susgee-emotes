@@ -1,28 +1,27 @@
 'use client';
 
 import Badge from '@/components/badge';
-import { Heading } from '@/components/ui/heading';
 import { Badge as TwitchBadge } from '@/types/api/tla';
 
 type BadgeCategoryProps = {
 	title: string;
 	badges: TwitchBadge[];
-	as?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 };
 
-export default function BadgeCategory({ title, badges, as = 'h4' }: BadgeCategoryProps) {
+export default function BadgeCategory({ title, badges }: BadgeCategoryProps) {
 	if (!badges.length) return null;
 
 	return (
-		<div className="flex flex-col gap-2">
-			<Heading as={as} variant="compact">
+		<section className="flex flex-col gap-3">
+			<h3 className="flex items-baseline gap-2 text-lg font-semibold text-ink-bright">
 				{title}
-			</Heading>
+				<span className="text-sm font-normal text-ink-faint">{badges.length}</span>
+			</h3>
 			<div className="flex flex-wrap gap-2">
 				{badges.map((badge) => (
 					<Badge key={badge.id} badge={badge} />
 				))}
 			</div>
-		</div>
+		</section>
 	);
 }

@@ -27,6 +27,10 @@ export type BrowserTab = {
 	loading?: boolean;
 	header?: ReactNode;
 	content?: ReactNode;
+	// Rendered below the emote sections, hidden while searching
+	footer?: ReactNode;
+	// Old tab ids that should still open this tab
+	aliases?: string[];
 	count?: number;
 	empty: string;
 };
@@ -145,6 +149,7 @@ export default function EmoteBrowser({ tabs, usage, usageScope, topTitle }: Emot
 
 	const activeTab =
 		prepared.find((tab) => tab.id === selectedTab) ??
+		prepared.find((tab) => selectedTab && tab.aliases?.includes(selectedTab)) ??
 		prepared.find((tab) => tab.total > 0 && !tab.content) ??
 		prepared[0];
 
@@ -327,6 +332,7 @@ export default function EmoteBrowser({ tabs, usage, usageScope, topTitle }: Emot
 								</section>
 							))
 					)}
+					{!activeTab.loading && !needle && activeTab.footer}
 				</div>
 			</div>
 

@@ -8,19 +8,19 @@ type BadgeSectionProps = {
 };
 
 export default function BadgeSection({ badges }: BadgeSectionProps) {
-	const hasSubscriberBadges = Object.keys(badges.subscriber).length > 0;
+	const hasSubscriberBadges = badges.subscriber.length > 0;
 
 	const hasBitsBadges = badges.bits.length > 0;
 
 	if (!hasSubscriberBadges && !hasBitsBadges) return null;
 
 	return (
-		<div className="grid gap-4 md:grid-cols-2">
+		<div className="grid gap-6 md:grid-cols-2">
 			{hasSubscriberBadges && (
-				<BadgeCategory as="h3" badges={badges.subscriber} title="Subscriber Badges" />
+				<BadgeCategory badges={badges.subscriber} title="Subscriber Badges" />
 			)}
 
-			{hasBitsBadges && <BadgeCategory as="h3" badges={badges.bits} title="Bits Badges" />}
+			{hasBitsBadges && <BadgeCategory badges={badges.bits} title="Bits Badges" />}
 		</div>
 	);
 }

@@ -135,6 +135,8 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 			provider: 'twitch',
 			sections: twitchSections,
 			loading: !twitch,
+			aliases: ['badges'],
+			footer: badges && badgeCount > 0 ? <BadgeSection badges={badges} /> : undefined,
 			empty:
 				channel.isAffiliate || channel.isPartner
 					? 'This channel has no Twitch emotes yet.'
@@ -167,20 +169,6 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 			sections: ffzSections,
 			loading: !thirdParty,
 			empty: 'This channel has no FrankerFaceZ emotes.'
-		},
-		{
-			id: 'badges',
-			label: 'Badges',
-			sections: [],
-			loading: !twitch,
-			count: badgeCount,
-			content:
-				badges && badgeCount > 0 ? (
-					<BadgeSection badges={badges} />
-				) : (
-					<p className="py-12 text-center text-ink-muted">This channel has no custom badges.</p>
-				),
-			empty: 'This channel has no custom badges.'
 		}
 	];
 
