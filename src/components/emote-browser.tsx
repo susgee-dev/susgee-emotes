@@ -2,7 +2,7 @@
 
 import { Input } from '@heroui/input';
 import { useSearchParams } from 'next/navigation';
-import { ReactNode, useCallback, useMemo, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import EmoteDialog from '@/components/emote-dialog';
 import EmoteTile, { TileSize } from '@/components/emote-tile';
@@ -98,6 +98,21 @@ export default function EmoteBrowser({ tabs, usage, usageScope, topTitle }: Emot
 	const [size, setSize] = useState<TileSize>('md');
 	const [selectedTab, setSelectedTab] = useState<string | null>(searchParams.get('tab'));
 	const [openKey, setOpenKey] = useState<string | null>(searchParams.get('emote'));
+	const [stuck, setStuck] = useState(false);
+	const sentinelRef = useRef<HTMLDivElement>(null);
+
+	// The toolbar only needs its backdrop once it sticks to the top over scrolling emotes
+	useEffect(() => {
+		const sentinel = sentinelRef.current;
+
+		if (!sentinel) return;
+
+		const observer = new IntersectionObserver(([entry]) => setStuck(!entry.isIntersecting));
+
+		observer.observe(sentinel);
+
+		return () => observer.disconnect();
+	}, []);
 
 	const hasUsage = Boolean(usage?.available && Object.keys(usage.counts).length);
 	const counts = usage?.counts ?? {};
@@ -205,7 +220,13 @@ export default function EmoteBrowser({ tabs, usage, usageScope, topTitle }: Emot
 				/>
 			)}
 
-			<div className="sticky top-0 z-20 -mx-4 flex flex-col gap-3 bg-[rgb(var(--sg-rgb-surface-canvas)/0.85)] px-4 py-3 backdrop-blur-md md:flex-row md:items-center">
+			<div ref={sentinelRef} aria-hidden="true" className="-mb-6 h-0" />
+			<div
+				className={cn(
+					'sticky top-0 z-20 -mx-4 flex flex-col gap-3 px-4 py-3 transition-colors md:flex-row md:items-center',
+					stuck && 'bg-[rgb(var(--sg-rgb-surface-canvas)/0.85)] backdrop-blur-md'
+				)}
+			>
 				<Input
 					isClearable
 					aria-label="Search emotes"
@@ -254,16 +275,16 @@ export default function EmoteBrowser({ tabs, usage, usageScope, topTitle }: Emot
 			</div>
 
 			<div className="flex flex-col overflow-hidden rounded-panel border border-line bg-surface-panel">
-				<div className="flex gap-1 overflow-x-auto border-b border-line px-2 pt-2" role="tablist">
+				<div className="flex gap-1 overflow-x-auto border-b border-line px-2" role="tablist">
 					{prepared.map((tab) => (
 						<button
 							key={tab.id}
 							aria-selected={tab.id === activeTab.id}
 							className={cn(
-								'relative flex shrink-0 items-center gap-2 rounded-t-control px-4 py-2.5 text-sm font-semibold transition-colors',
+								'relative flex shrink-0 items-center gap-2 px-4 py-3 text-sm font-semibold transition-colors [&_img]:transition-opacity',
 								tab.id === activeTab.id
-									? 'bg-surface-raised text-ink-bright'
-									: 'text-ink-muted hover:bg-accent hover:text-ink-bright'
+									? 'text-ink-bright'
+									: 'text-ink-muted hover:text-ink-bright [&_img]:opacity-60 hover:[&_img]:opacity-100'
 							)}
 							role="tab"
 							type="button"
@@ -272,7 +293,11 @@ export default function EmoteBrowser({ tabs, usage, usageScope, topTitle }: Emot
 								setParam('tab', tab.id);
 							}}
 						>
-							{tab.provider ? <ProviderMark bare provider={tab.provider} /> : tab.label}
+							{tab.provider ? (
+								<ProviderMark bare label="responsive" provider={tab.provider} />
+							) : (
+								tab.label
+							)}
 							<span
 								className={cn(
 									'rounded-chip px-1.5 text-xs tabular-nums',
