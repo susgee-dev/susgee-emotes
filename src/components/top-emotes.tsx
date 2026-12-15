@@ -57,7 +57,7 @@ export default function TopEmotes({ title, items, onOpen }: TopEmotesProps) {
 								<span className="truncate text-sm font-semibold text-ink-bright">{item.name}</span>
 								<span className="flex items-center gap-1.5 text-xs text-ink-muted">
 									<span className="tabular-nums">{formatCompact(item.count)}</span>
-									<ProviderMark bare provider={item.provider} />
+									<ProviderMark bare label="hide" provider={item.provider} />
 								</span>
 							</span>
 						</button>
