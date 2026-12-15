@@ -1,6 +1,6 @@
 import BaseApi from './base';
 
-import { EmoteSetSummary, ProviderEmote, SevenTvChannel } from '@/types/providers';
+import { EmoteSetSummary, ProviderEmote, SetChannel } from '@/types/providers';
 
 type StvFile = { name: string; format: string; width: number; height: number };
 
@@ -56,7 +56,7 @@ class SevenTv extends BaseApi {
 		super('https://7tv.io/');
 	}
 
-	async getChannel(twitchId: string): Promise<SevenTvChannel | null> {
+	async getChannel(twitchId: string): Promise<SetChannel | null> {
 		const [connection, sets] = await Promise.all([
 			this.fetch<StvConnection>(`v3/users/twitch/${twitchId}`),
 			this.getOwnedSets(twitchId)

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
 	fetchChannelData,
 	fetchChannelUsage,
+	fetchJilTvSet,
 	fetchSevenTvSet,
 	fetchThirdPartyChannel
 } from '@/app/actions';
@@ -14,10 +15,19 @@ import Channel from '@/components/channel';
 import EmoteBrowser, { BrowserSection, BrowserTab } from '@/components/emote-browser';
 import SetPicker from '@/components/set-picker';
 import Error from '@/components/ui/error';
-import { fromTwitch } from '@/lib/providers';
+import { fromTwitch, PROVIDERS } from '@/lib/providers';
 import { User } from '@/types/api/tla';
 import { ChannelData } from '@/types/emotes';
-import { ChannelUsage, ProviderEmote, ThirdPartyChannel, usageKey } from '@/types/providers';
+import {
+	ChannelUsage,
+	Provider,
+	ProviderEmote,
+	SetChannel,
+	ThirdPartyChannel,
+	usageKey
+} from '@/types/providers';
+
+type SetSelection = ReturnType<typeof useSetSelection>;
 
 function groupSections(emotes: ProviderEmote[], fallback: string): BrowserSection[] {
 	const groups = new Map<string, ProviderEmote[]>();
@@ -31,13 +41,60 @@ function groupSections(emotes: ProviderEmote[], fallback: string): BrowserSectio
 	return Array.from(groups, ([title, list]) => ({ title, emotes: list }));
 }
 
+// Selected set of a provider with emote sets (7TV, JilTV); other sets load on demand
+function useSetSelection(
+	channel: SetChannel | null | undefined,
+	fetchSet: (setId: string) => Promise<ProviderEmote[]>
+) {
+	const [chosenId, setSetId] = useState<string | null>(null);
+	const [loaded, setLoaded] = useState<Record<string, ProviderEmote[]>>({});
+
+	const setId = chosenId ?? channel?.activeSetId ?? channel?.sets[0]?.id ?? null;
+
+	const sets = useMemo(
+		() => (channel?.activeSetId ? { ...loaded, [channel.activeSetId]: channel.emotes } : loaded),
+		[channel, loaded]
+	);
+
+	useEffect(() => {
+		if (!setId || sets[setId]) return;
+
+		fetchSet(setId)
+			.catch(() => [])
+			.then((emotes) => setLoaded((current) => ({ ...current, [setId]: emotes })));
+	}, [setId, sets, fetchSet]);
+
+	return { setId, setSetId, sets, emotes: setId ? sets[setId] : undefined };
+}
+
+function buildSetTab(
+	provider: Provider,
+	channel: SetChannel | null | undefined,
+	selection: SetSelection,
+	loading: boolean
+): BrowserTab {
+	return {
+		id: provider,
+		label: PROVIDERS[provider].label,
+		provider,
+		sections: [{ emotes: selection.emotes ?? [] }],
+		loading: loading || Boolean(selection.setId && !selection.emotes),
+		header:
+			channel && channel.sets.length > 0 ? (
+				<SetPicker selectedId={selection.setId} sets={channel.sets} onSelect={selection.setSetId} />
+			) : undefined,
+		empty: channel ? 'This set is empty.' : `This channel is not on ${PROVIDERS[provider].label}.`
+	};
+}
+
 export default function ChannelPageClient({ channel }: { channel: User }) {
 	const [twitch, setTwitch] = useState<ChannelData | null>(null);
 	const [thirdParty, setThirdParty] = useState<ThirdPartyChannel | null>(null);
 	const [usage, setUsage] = useState<ChannelUsage | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const [setId, setSetId] = useState<string | null>(null);
-	const [sets, setSets] = useState<Record<string, ProviderEmote[]>>({});
+
+	const stvSelection = useSetSelection(thirdParty?.seventv, fetchSevenTvSet);
+	const jilSelection = useSetSelection(thirdParty?.jiltv, fetchJilTvSet);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -47,32 +104,13 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 			.catch(() => !cancelled && setError('an unknown error occurred'));
 
 		fetchThirdPartyChannel(channel.id)
-			.then((data) => {
-				if (cancelled) return;
-
-				setThirdParty(data);
-
-				if (data.seventv?.activeSetId) {
-					setSetId(data.seventv.activeSetId);
-					setSets({ [data.seventv.activeSetId]: data.seventv.emotes });
-				} else if (data.seventv?.sets[0]) {
-					setSetId(data.seventv.sets[0].id);
-				}
-			})
-			.catch(() => !cancelled && setThirdParty({ seventv: null, bttv: [], ffz: [] }));
+			.then((data) => !cancelled && setThirdParty(data))
+			.catch(() => !cancelled && setThirdParty({ seventv: null, bttv: [], ffz: [], jiltv: null }));
 
 		return () => {
 			cancelled = true;
 		};
 	}, [channel.id]);
-
-	useEffect(() => {
-		if (!setId || sets[setId]) return;
-
-		fetchSevenTvSet(setId)
-			.catch(() => [])
-			.then((emotes) => setSets((current) => ({ ...current, [setId]: emotes })));
-	}, [setId, sets]);
 
 	const twitchSections = useMemo<BrowserSection[]>(() => {
 		const emotes = twitch?.emotes.twitch;
@@ -88,7 +126,6 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 		];
 	}, [twitch]);
 
-	const stvEmotes = setId ? sets[setId] : undefined;
 	const bttvSections = useMemo(
 		() => groupSections(thirdParty?.bttv ?? [], 'Channel'),
 		[thirdParty]
@@ -100,11 +137,12 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 
 		return [
 			...twitchSections.flatMap((section) => section.emotes),
-			...Object.values(sets).flat(),
+			...Object.values(stvSelection.sets).flat(),
+			...Object.values(jilSelection.sets).flat(),
 			...(thirdParty.bttv ?? []),
 			...(thirdParty.ffz ?? [])
 		].map((emote) => usageKey(emote.provider, emote.id));
-	}, [twitch, thirdParty, twitchSections, sets]);
+	}, [twitch, thirdParty, twitchSections, stvSelection.sets, jilSelection.sets]);
 
 	useEffect(() => {
 		if (!usageKeys) return;
@@ -126,7 +164,6 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 
 	const badges = twitch?.badges.twitch;
 	const badgeCount = (badges?.subscriber.length ?? 0) + (badges?.bits.length ?? 0);
-	const stv = thirdParty?.seventv;
 
 	const tabs: BrowserTab[] = [
 		{
@@ -142,18 +179,7 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 					? 'This channel has no Twitch emotes yet.'
 					: 'Only affiliates and partners can have their own Twitch emotes.'
 		},
-		{
-			id: '7tv',
-			label: '7TV',
-			provider: '7tv',
-			sections: [{ emotes: stvEmotes ?? [] }],
-			loading: !thirdParty || Boolean(setId && !stvEmotes),
-			header:
-				stv && stv.sets.length > 0 ? (
-					<SetPicker selectedId={setId} sets={stv.sets} onSelect={setSetId} />
-				) : undefined,
-			empty: stv ? 'This set is empty.' : 'This channel is not on 7TV.'
-		},
+		buildSetTab('7tv', thirdParty?.seventv, stvSelection, !thirdParty),
 		{
 			id: 'bttv',
 			label: 'BetterTTV',
@@ -169,7 +195,8 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 			sections: ffzSections,
 			loading: !thirdParty,
 			empty: 'This channel has no FrankerFaceZ emotes.'
-		}
+		},
+		buildSetTab('jiltv', thirdParty?.jiltv, jilSelection, !thirdParty)
 	];
 
 	return (

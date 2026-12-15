@@ -21,7 +21,7 @@ export default function GlobalEmotesClient() {
 			.catch(() => setTwitch({ emotes: { twitch: null } }));
 		fetchThirdPartyGlobals()
 			.then(setThirdParty)
-			.catch(() => setThirdParty({ seventv: [], bttv: [], ffz: [] }));
+			.catch(() => setThirdParty({ seventv: [], bttv: [], ffz: [], jiltv: [] }));
 	}, []);
 
 	const twitchSections = useMemo(() => {
@@ -44,7 +44,8 @@ export default function GlobalEmotesClient() {
 			...twitchSections.flatMap((section) => section.emotes),
 			...thirdParty.seventv,
 			...thirdParty.bttv,
-			...thirdParty.ffz
+			...thirdParty.ffz,
+			...thirdParty.jiltv
 		].map((emote) => usageKey(emote.provider, emote.id));
 
 		fetchGlobalUsage(keys)
@@ -84,6 +85,14 @@ export default function GlobalEmotesClient() {
 			sections: [{ emotes: thirdParty?.ffz ?? [] }],
 			loading: !thirdParty,
 			empty: 'Could not load the FrankerFaceZ global emotes.'
+		},
+		{
+			id: 'jiltv',
+			label: 'JilTV',
+			provider: 'jiltv',
+			sections: [{ emotes: thirdParty?.jiltv ?? [] }],
+			loading: !thirdParty,
+			empty: 'Could not load the JilTV global emotes.'
 		}
 	];
 

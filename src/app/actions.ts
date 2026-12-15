@@ -3,6 +3,7 @@
 import bttv from '@/lib/api/bttv';
 import ffz from '@/lib/api/ffz';
 import helix from '@/lib/api/helix';
+import jiltv from '@/lib/api/jiltv';
 import seventv from '@/lib/api/seventv';
 import susgee, { UsageItem } from '@/lib/api/susgee';
 import tla from '@/lib/api/tla';
@@ -192,13 +193,14 @@ export async function fetchThirdPartyChannel(channelId: string): Promise<ThirdPa
 
 	if (cached !== null) return cached;
 
-	const [stv, bttvEmotes, ffzEmotes] = await Promise.all([
+	const [stv, bttvEmotes, ffzEmotes, jil] = await Promise.all([
 		seventv.getChannel(channelId).catch(() => null),
 		bttv.getChannel(channelId).catch(() => []),
-		ffz.getChannel(channelId).catch(() => [])
+		ffz.getChannel(channelId).catch(() => []),
+		jiltv.getChannel(channelId).catch(() => null)
 	]);
 
-	const result = { seventv: stv, bttv: bttvEmotes, ffz: ffzEmotes };
+	const result = { seventv: stv, bttv: bttvEmotes, ffz: ffzEmotes, jiltv: jil };
 
 	cache.set(result);
 
@@ -220,6 +222,21 @@ export async function fetchSevenTvSet(setId: string): Promise<ProviderEmote[]> {
 	return emotes;
 }
 
+export async function fetchJilTvSet(setId: string): Promise<ProviderEmote[]> {
+	if (!/^[0-9A-Z]{26}$/.test(setId)) return [];
+
+	const cache = getCache<ProviderEmote[]>(`jilSet:${setId}`, { expirationTime: THIRD_PARTY_TTL });
+	const cached = cache.get();
+
+	if (cached !== null) return cached;
+
+	const emotes = (await jiltv.getSet(setId).catch(() => null)) ?? [];
+
+	cache.set(emotes);
+
+	return emotes;
+}
+
 export async function fetchThirdPartyGlobals(): Promise<ThirdPartyGlobals> {
 	const cache = getCache<ThirdPartyGlobals>('thirdPartyGlobals', {
 		expirationTime: THIRD_PARTY_TTL
@@ -228,13 +245,14 @@ export async function fetchThirdPartyGlobals(): Promise<ThirdPartyGlobals> {
 
 	if (cached !== null) return cached;
 
-	const [stv, bttvEmotes, ffzEmotes] = await Promise.all([
+	const [stv, bttvEmotes, ffzEmotes, jilEmotes] = await Promise.all([
 		seventv.getGlobal().catch(() => null),
 		bttv.getGlobal().catch(() => []),
-		ffz.getGlobal().catch(() => [])
+		ffz.getGlobal().catch(() => []),
+		jiltv.getGlobal().catch(() => [])
 	]);
 
-	const result = { seventv: stv ?? [], bttv: bttvEmotes, ffz: ffzEmotes };
+	const result = { seventv: stv ?? [], bttv: bttvEmotes, ffz: ffzEmotes, jiltv: jilEmotes };
 
 	cache.set(result);
 
