@@ -4,7 +4,11 @@ import Script from 'next/script';
 import React from 'react';
 
 import Footer from '@/components/footer';
-import { getSeasonalTheme, SEASONAL_BOOT_SCRIPT } from '@/lib/seasonal-theme';
+import {
+	getSeasonalTheme,
+	SEASONAL_BOOT_SCRIPT,
+	SEASONAL_THEME_SCRIPT
+} from '@/lib/seasonal-theme';
 
 import '@/styles/globals.css';
 
@@ -63,8 +67,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 			lang="en"
 		>
 			<head>
-				<link rel="stylesheet" href="https://susgee.dev/susgee-theme.css" />
-				<script dangerouslySetInnerHTML={{ __html: SEASONAL_BOOT_SCRIPT }} />
+				<link href="https://susgee.dev/susgee-theme.css" rel="stylesheet" />
+				<Script id="seasonal-theme" strategy="beforeInteractive">
+					{SEASONAL_THEME_SCRIPT}
+				</Script>
 			</head>
 			<body className="relative flex min-h-dvh flex-col bg-gradient-bg bg-fixed text-ink">
 				<main className="relative z-10 mx-auto flex w-full max-w-[75rem] flex-1 flex-col gap-4 p-4">
@@ -73,6 +79,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 				<div className="relative z-10">
 					<Footer />
 				</div>
+				{/* Injects decor into <body>, so it has to wait until React has hydrated */}
+				<Script id="seasonal-boot" strategy="afterInteractive">
+					{SEASONAL_BOOT_SCRIPT}
+				</Script>
 				{process.env.TRACKING_ID && (
 					<Script
 						defer
