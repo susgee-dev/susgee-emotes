@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
 	fetchChannelData,
 	fetchChannelUsage,
+	fetchCyexSet,
 	fetchJilTvSet,
 	fetchSevenTvSet,
 	fetchThirdPartyChannel
@@ -41,7 +42,7 @@ function groupSections(emotes: ProviderEmote[], fallback: string): BrowserSectio
 	return Array.from(groups, ([title, list]) => ({ title, emotes: list }));
 }
 
-// Selected set of a provider with emote sets (7TV, JilTV); other sets load on demand
+// Selected set of a provider with emote sets (7TV, JilTV, cyex); other sets load on demand
 function useSetSelection(
 	channel: SetChannel | null | undefined,
 	fetchSet: (setId: string) => Promise<ProviderEmote[]>
@@ -95,6 +96,7 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 
 	const stvSelection = useSetSelection(thirdParty?.seventv, fetchSevenTvSet);
 	const jilSelection = useSetSelection(thirdParty?.jiltv, fetchJilTvSet);
+	const cyexSelection = useSetSelection(thirdParty?.cyex, fetchCyexSet);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -105,7 +107,10 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 
 		fetchThirdPartyChannel(channel.id)
 			.then((data) => !cancelled && setThirdParty(data))
-			.catch(() => !cancelled && setThirdParty({ seventv: null, bttv: [], ffz: [], jiltv: null }));
+			.catch(
+				() =>
+					!cancelled && setThirdParty({ seventv: null, bttv: [], ffz: [], jiltv: null, cyex: null })
+			);
 
 		return () => {
 			cancelled = true;
@@ -139,10 +144,18 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 			...twitchSections.flatMap((section) => section.emotes),
 			...Object.values(stvSelection.sets).flat(),
 			...Object.values(jilSelection.sets).flat(),
+			...Object.values(cyexSelection.sets).flat(),
 			...(thirdParty.bttv ?? []),
 			...(thirdParty.ffz ?? [])
 		].map((emote) => usageKey(emote.provider, emote.id));
-	}, [twitch, thirdParty, twitchSections, stvSelection.sets, jilSelection.sets]);
+	}, [
+		twitch,
+		thirdParty,
+		twitchSections,
+		stvSelection.sets,
+		jilSelection.sets,
+		cyexSelection.sets
+	]);
 
 	useEffect(() => {
 		if (!usageKeys) return;
@@ -196,7 +209,8 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 			loading: !thirdParty,
 			empty: 'This channel has no FrankerFaceZ emotes.'
 		},
-		buildSetTab('jiltv', thirdParty?.jiltv, jilSelection, !thirdParty)
+		buildSetTab('jiltv', thirdParty?.jiltv, jilSelection, !thirdParty),
+		buildSetTab('cyex', thirdParty?.cyex, cyexSelection, !thirdParty)
 	];
 
 	return (

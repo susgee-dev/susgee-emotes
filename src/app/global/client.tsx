@@ -21,7 +21,7 @@ export default function GlobalEmotesClient() {
 			.catch(() => setTwitch({ emotes: { twitch: null } }));
 		fetchThirdPartyGlobals()
 			.then(setThirdParty)
-			.catch(() => setThirdParty({ seventv: [], bttv: [], ffz: [], jiltv: [] }));
+			.catch(() => setThirdParty({ seventv: [], bttv: [], ffz: [], jiltv: [], cyex: [] }));
 	}, []);
 
 	const twitchSections = useMemo(() => {
@@ -45,7 +45,8 @@ export default function GlobalEmotesClient() {
 			...thirdParty.seventv,
 			...thirdParty.bttv,
 			...thirdParty.ffz,
-			...thirdParty.jiltv
+			...thirdParty.jiltv,
+			...thirdParty.cyex
 		].map((emote) => usageKey(emote.provider, emote.id));
 
 		fetchGlobalUsage(keys)
@@ -93,6 +94,14 @@ export default function GlobalEmotesClient() {
 			sections: [{ emotes: thirdParty?.jiltv ?? [] }],
 			loading: !thirdParty,
 			empty: 'Could not load the JilTV global emotes.'
+		},
+		{
+			id: 'cyex',
+			label: 'cyex',
+			provider: 'cyex',
+			sections: [{ emotes: thirdParty?.cyex ?? [] }],
+			loading: !thirdParty,
+			empty: 'Could not load the cyex global emotes.'
 		}
 	];
 

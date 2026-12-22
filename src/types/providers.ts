@@ -1,4 +1,4 @@
-export type Provider = 'twitch' | '7tv' | 'bttv' | 'ffz' | 'jiltv';
+export type Provider = 'twitch' | '7tv' | 'bttv' | 'ffz' | 'jiltv' | 'cyex';
 
 export type EmoteOwnerRef = {
 	name: string;
@@ -28,7 +28,7 @@ export type EmoteSetSummary = {
 	personal: boolean;
 };
 
-// A provider channel with selectable emote sets (7TV, JilTV)
+// A provider channel with selectable emote sets (7TV, JilTV, cyex)
 export type SetChannel = {
 	userId: string;
 	activeSetId: string | null;
@@ -61,6 +61,7 @@ export type ThirdPartyChannel = {
 	bttv: ProviderEmote[];
 	ffz: ProviderEmote[];
 	jiltv: SetChannel | null;
+	cyex: SetChannel | null;
 };
 
 export type ThirdPartyGlobals = {
@@ -68,6 +69,7 @@ export type ThirdPartyGlobals = {
 	bttv: ProviderEmote[];
 	ffz: ProviderEmote[];
 	jiltv: ProviderEmote[];
+	cyex: ProviderEmote[];
 };
 
 export function usageKey(provider: Provider, id: string): string {

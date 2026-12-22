@@ -5,7 +5,7 @@ import SearchChannel from '@/components/search-channel';
 import { Heading } from '@/components/ui/heading';
 import { Provider } from '@/types/providers';
 
-const providers: Provider[] = ['twitch', '7tv', 'bttv', 'ffz', 'jiltv'];
+const providers: Provider[] = ['twitch', '7tv', 'bttv', 'ffz', 'jiltv', 'cyex'];
 
 export default function HomePage() {
 	return (
@@ -16,8 +16,8 @@ export default function HomePage() {
 						Every emote in <span className="gradient-text">one place</span>
 					</Heading>
 					<p className="text-ink-muted">
-						Twitch, 7TV, BetterTTV, FrankerFaceZ and JilTV emotes of any channel, with how often
-						chat actually uses them.
+						Twitch, 7TV, BetterTTV, FrankerFaceZ, JilTV and cyex emotes of any channel, with how
+						often chat actually uses them.
 					</p>
 				</div>
 				<SearchChannel />

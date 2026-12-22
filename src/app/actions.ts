@@ -1,6 +1,7 @@
 'use server';
 
 import bttv from '@/lib/api/bttv';
+import cyex from '@/lib/api/cyex';
 import ffz from '@/lib/api/ffz';
 import helix from '@/lib/api/helix';
 import jiltv from '@/lib/api/jiltv';
@@ -193,14 +194,15 @@ export async function fetchThirdPartyChannel(channelId: string): Promise<ThirdPa
 
 	if (cached !== null) return cached;
 
-	const [stv, bttvEmotes, ffzEmotes, jil] = await Promise.all([
+	const [stv, bttvEmotes, ffzEmotes, jil, cyexChannel] = await Promise.all([
 		seventv.getChannel(channelId).catch(() => null),
 		bttv.getChannel(channelId).catch(() => []),
 		ffz.getChannel(channelId).catch(() => []),
-		jiltv.getChannel(channelId).catch(() => null)
+		jiltv.getChannel(channelId).catch(() => null),
+		cyex.getChannel(channelId).catch(() => null)
 	]);
 
-	const result = { seventv: stv, bttv: bttvEmotes, ffz: ffzEmotes, jiltv: jil };
+	const result = { seventv: stv, bttv: bttvEmotes, ffz: ffzEmotes, jiltv: jil, cyex: cyexChannel };
 
 	cache.set(result);
 
@@ -237,6 +239,21 @@ export async function fetchJilTvSet(setId: string): Promise<ProviderEmote[]> {
 	return emotes;
 }
 
+export async function fetchCyexSet(setId: string): Promise<ProviderEmote[]> {
+	if (!/^\d{1,20}$/.test(setId)) return [];
+
+	const cache = getCache<ProviderEmote[]>(`cyexSet:${setId}`, { expirationTime: THIRD_PARTY_TTL });
+	const cached = cache.get();
+
+	if (cached !== null) return cached;
+
+	const emotes = (await cyex.getSet(setId).catch(() => null)) ?? [];
+
+	cache.set(emotes);
+
+	return emotes;
+}
+
 export async function fetchThirdPartyGlobals(): Promise<ThirdPartyGlobals> {
 	const cache = getCache<ThirdPartyGlobals>('thirdPartyGlobals', {
 		expirationTime: THIRD_PARTY_TTL
@@ -245,14 +262,21 @@ export async function fetchThirdPartyGlobals(): Promise<ThirdPartyGlobals> {
 
 	if (cached !== null) return cached;
 
-	const [stv, bttvEmotes, ffzEmotes, jilEmotes] = await Promise.all([
+	const [stv, bttvEmotes, ffzEmotes, jilEmotes, cyexEmotes] = await Promise.all([
 		seventv.getGlobal().catch(() => null),
 		bttv.getGlobal().catch(() => []),
 		ffz.getGlobal().catch(() => []),
-		jiltv.getGlobal().catch(() => [])
+		jiltv.getGlobal().catch(() => []),
+		cyex.getGlobal().catch(() => [])
 	]);
 
-	const result = { seventv: stv ?? [], bttv: bttvEmotes, ffz: ffzEmotes, jiltv: jilEmotes };
+	const result = {
+		seventv: stv ?? [],
+		bttv: bttvEmotes,
+		ffz: ffzEmotes,
+		jiltv: jilEmotes,
+		cyex: cyexEmotes
+	};
 
 	cache.set(result);
 

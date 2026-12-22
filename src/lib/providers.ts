@@ -6,7 +6,8 @@ export const PROVIDERS: Record<Provider, { label: string; short: string; color: 
 	'7tv': { label: '7TV', short: '7TV', color: '#29b6f6' },
 	bttv: { label: 'BetterTTV', short: 'BTTV', color: '#d50014' },
 	ffz: { label: 'FrankerFaceZ', short: 'FFZ', color: '#c8c8d0' },
-	jiltv: { label: 'JilTV', short: 'JilTV', color: '#f4f4f5' }
+	jiltv: { label: 'JilTV', short: 'JilTV', color: '#f4f4f5' },
+	cyex: { label: 'cyex', short: 'cyex', color: '#145aff' }
 };
 
 export function fromTwitch(emote: Emote, group?: string): ProviderEmote {
