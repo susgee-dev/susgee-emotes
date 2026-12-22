@@ -111,12 +111,7 @@ export default function GlobalEmotesClient() {
 			<Heading as="h1" variant="compact">
 				Global Emotes
 			</Heading>
-			<EmoteBrowser
-				tabs={tabs}
-				topTitle="Most used globals"
-				usage={usage}
-				usageScope="all tracked chats"
-			/>
+			<EmoteBrowser tabs={tabs} usage={usage} usageScope="all tracked chats" />
 		</>
 	);
 }

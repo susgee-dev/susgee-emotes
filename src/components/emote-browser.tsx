@@ -10,7 +10,6 @@ import { IconFlame } from '@/components/icons/flame';
 import { IconSearch } from '@/components/icons/search';
 import LoadingSpinner from '@/components/loading-spinner';
 import ProviderMark from '@/components/provider-mark';
-import TopEmotes from '@/components/top-emotes';
 import { cn } from '@/lib/utils';
 import { ChannelUsage, Provider, ProviderEmote, usageKey } from '@/types/providers';
 
@@ -41,7 +40,6 @@ type EmoteBrowserProps = {
 	tabs: BrowserTab[];
 	usage: ChannelUsage | null;
 	usageScope: string;
-	topTitle: string;
 };
 
 const gridColumns: Record<TileSize, string> = {
@@ -91,7 +89,7 @@ function setParam(key: string, value: string | null) {
 	window.history.replaceState(null, '', url);
 }
 
-export default function EmoteBrowser({ tabs, usage, usageScope, topTitle }: EmoteBrowserProps) {
+export default function EmoteBrowser({ tabs, usage, usageScope }: EmoteBrowserProps) {
 	const searchParams = useSearchParams();
 	const [query, setQuery] = useState('');
 	const [sort, setSort] = useState<SortMode>('default');
@@ -199,27 +197,8 @@ export default function EmoteBrowser({ tabs, usage, usageScope, topTitle }: Emot
 		} satisfies ProviderEmote;
 	}, [openKey, allEmotes, usage]);
 
-	const rankOf = useMemo(() => {
-		const ranks = new Map<string, number>();
-
-		usage?.top.forEach((item, index) => ranks.set(item.key, index));
-
-		return ranks;
-	}, [usage]);
-
 	return (
 		<div className="flex flex-col gap-6">
-			{usage?.available && usage.top.length > 0 && (
-				<TopEmotes
-					items={usage.top}
-					title={topTitle}
-					onOpen={(key) => {
-						setOpenKey(key);
-						setParam('emote', key);
-					}}
-				/>
-			)}
-
 			<div ref={sentinelRef} aria-hidden="true" className="-mb-6 h-0" />
 			<div
 				className={cn(
@@ -342,16 +321,7 @@ export default function EmoteBrowser({ tabs, usage, usageScope, topTitle }: Emot
 										{section.emotes.map((emote) => {
 											const key = usageKey(emote.provider, emote.id);
 
-											return (
-												<EmoteTile
-													key={key}
-													emote={emote}
-													rank={rankOf.get(key)}
-													size={size}
-													usage={counts[key]}
-													onOpen={openEmote}
-												/>
-											);
+											return <EmoteTile key={key} emote={emote} size={size} onOpen={openEmote} />;
 										})}
 									</div>
 								</section>

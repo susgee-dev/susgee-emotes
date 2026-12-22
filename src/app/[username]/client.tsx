@@ -217,12 +217,7 @@ export default function ChannelPageClient({ channel }: { channel: User }) {
 		<>
 			<BackLink />
 			<Channel channel={channel} />
-			<EmoteBrowser
-				tabs={tabs}
-				topTitle="Most used in this chat"
-				usage={usage}
-				usageScope="this chat"
-			/>
+			<EmoteBrowser tabs={tabs} usage={usage} usageScope="this chat" />
 		</>
 	);
 }

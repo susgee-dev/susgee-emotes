@@ -26,12 +26,7 @@ export function fromTwitch(emote: Emote, group?: string): ProviderEmote {
 	};
 }
 
-const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const full = new Intl.NumberFormat('en-US');
-
-export function formatCompact(value: number): string {
-	return compact.format(value);
-}
 
 export function formatFull(value: number): string {
 	return full.format(value);

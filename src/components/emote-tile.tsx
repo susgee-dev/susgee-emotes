@@ -3,9 +3,8 @@
 import Image from 'next/image';
 
 import { IconLayers } from '@/components/icons/layers';
-import { formatCompact } from '@/lib/providers';
 import { cn } from '@/lib/utils';
-import { ProviderEmote, UsageStat } from '@/types/providers';
+import { ProviderEmote } from '@/types/providers';
 
 export type TileSize = 'sm' | 'md' | 'lg';
 
@@ -18,12 +17,10 @@ const imageSizes: Record<TileSize, string> = {
 type EmoteTileProps = {
 	emote: ProviderEmote;
 	size: TileSize;
-	usage?: UsageStat;
-	rank?: number;
 	onOpen: (emote: ProviderEmote) => void;
 };
 
-export default function EmoteTile({ emote, size, usage, rank, onOpen }: EmoteTileProps) {
+export default function EmoteTile({ emote, size, onOpen }: EmoteTileProps) {
 	const subtitle = emote.originalName ?? emote.owner?.name;
 
 	return (
@@ -33,19 +30,6 @@ export default function EmoteTile({ emote, size, usage, rank, onOpen }: EmoteTil
 			type="button"
 			onClick={() => onOpen(emote)}
 		>
-			{usage && (
-				<span
-					className={cn(
-						'absolute right-2 top-2 rounded-chip px-1.5 py-0.5 text-[0.7rem] font-semibold tabular-nums',
-						rank !== undefined && rank < 3
-							? 'bg-primary-30 text-ink-bright'
-							: 'bg-surface-inset text-ink-muted'
-					)}
-					title={`${usage[0].toLocaleString('en-US')} uses`}
-				>
-					{formatCompact(usage[0])}
-				</span>
-			)}
 			{emote.zeroWidth && (
 				<span
 					className="absolute left-2 top-2 text-ink-faint"
